@@ -1,0 +1,95 @@
+specification {
+  element actor {
+    style {
+      color amber
+    }
+  }
+  element device {
+    style {
+      color blue
+    }
+  }
+  element component {
+    style {
+      color blue
+    }
+  }
+
+  tag process_step
+}
+
+model {
+  // Actors (Yellow)
+  mum = actor 'Mum' {
+    description 'The traumatised owner of a £129 Pencil Pro. Pronouns: she/her.'
+  }
+  
+  daughter = actor '5-Year-Old Daughter' {
+    description 'Small human who views expensive technology as a teething toy.'
+  }
+
+  // Devices & Assets (Blue)
+  pencilPro = device 'Apple Pencil Pro' {
+    technology '£129 Precision Tool'
+    description 'Primary target of gnawing. Currently contains zero chew-resistance ratings.'
+  }
+
+  // System Components (Blue)
+  system parentingCountermeasures {
+    detectionModule = component 'Visual Detection Module' {
+      description 'Monitors silent room activity for sudden munching sounds.'
+    }
+    
+    deterrentSubsystem = component 'Operation: Bitter Pencil' {
+      description 'Applies non-toxic, intensely bitter coating to high-value plastic.'
+    }
+    
+    decoyManager = component 'Decoy Redirection Engine' {
+      description 'Deploys cheap £2 wooden pencil into target zone.'
+    }
+  }
+
+  // Pure Structural Relationships (Static Connections)
+  daughter -> pencilPro 'Targets'
+  mum -> parentingCountermeasures.detectionModule 'Monitors alert from'
+  parentingCountermeasures.detectionModule -> mum 'Notifies'
+  mum -> parentingCountermeasures.deterrentSubsystem 'Operates'
+  mum -> parentingCountermeasures.decoyManager 'Triggers deployment via'
+  parentingCountermeasures.decoyManager -> daughter 'Redirects focus of'
+}
+
+views {
+  // Static Architecture Overview
+  view bitterPencilOverview {
+    title 'The £129 Pencil Pro Defence Architecture'
+    description 'High-level landscape of all actors, devices, and countermeasure components involved in protecting a £129 Apple Pencil Pro from a determined 5-year-old. Shows structural relationships between every element in the system.'
+    include *
+    autoLayout TopBottom
+  }
+
+  // Dynamic Sequence View (Separated Process Steps)
+  dynamic view bitterProtocol {
+    title 'Operation Bitter Pencil - Sequence View'
+    description 'Step-by-step sequence of events from initial chew attempt through detection, deterrent application, and successful decoy redirection. Follows the full incident lifecycle in chronological order.'
+    
+    daughter -> pencilPro 'Attempts to chew on'
+    mum -> parentingCountermeasures.detectionModule 'Triggers high-stress panic response upon seeing'
+    parentingCountermeasures.detectionModule -> mum 'Alerts to imminent £129 destruction'
+    mum -> parentingCountermeasures.deterrentSubsystem 'Intervenes & coats stylus'
+    mum -> parentingCountermeasures.decoyManager 'Swaps out assets'
+    parentingCountermeasures.decoyManager -> daughter 'Hands over £2 sacrifice'
+    daughter -> pencilPro 'Re-evaluates target (Tastes bitter, aborts chew)'
+
+    autoLayout TopBottom
+  }
+
+  // Drilldown: zooms into the Parenting Countermeasures system
+  // and surfaces its internal components alongside the actors
+  // and assets they interact with.
+  view of parentingCountermeasures {
+    title 'Operation Bitter Pencil - Countermeasures Drilldown'
+    description 'Zoomed-in view of the Parenting Countermeasures System and its three internal modules: the Visual Detection Module, the Bitter Pencil deterrent subsystem, and the Decoy Redirection Engine. Shows how each component connects to the actors and assets it affects.'
+    include *
+    autoLayout LeftRight
+  }
+}

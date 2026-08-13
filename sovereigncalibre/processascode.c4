@@ -1,0 +1,233 @@
+// ─────────────────────────────────────────────────────────────
+//  Process-as-Code  |  LikeC4 Specification
+//  A vocabulary for modelling business & technical processes.
+//
+//  Element kinds:
+//    person       – a human role or stakeholder
+//    trigger      – what starts the process (event, schedule, signal)
+//    process      – a top-level end-to-end process
+//    step         – a discrete action or task inside a process
+//    decision     – a branching / conditional gate
+//    outcome      – a terminal result (success or failure path)
+//    system       – an external or internal system that is called
+//    datastore    – data at rest that is read or written
+//    policy       – a rule, SLA, or compliance constraint
+// ─────────────────────────────────────────────────────────────
+
+specification {
+
+  element person {
+    notation 'Human Role / Stakeholder'
+    style {
+      shape  person
+      color  green
+    }
+  }
+
+  element trigger {
+    notation 'Process Trigger (event, schedule, signal)'
+    style {
+      shape  rectangle
+      color  amber
+    }
+  }
+
+  element process {
+    notation 'End-to-End Process'
+    style {
+      shape  rectangle
+      color  blue
+    }
+  }
+
+  element step {
+    notation 'Process Step / Task'
+    style {
+      shape  rectangle
+      color  sky
+    }
+  }
+
+  element decision {
+    notation 'Decision / Conditional Gate'
+    style {
+      shape  rectangle
+      color  amber
+    }
+  }
+
+  element outcome {
+    notation 'Terminal Outcome (success or failure)'
+    style {
+      shape  rectangle
+      color  primary
+    }
+  }
+
+  element system {
+    notation 'Type of System (internal or external)'
+    style {
+      shape  rectangle
+      color  indigo
+    }
+  }
+
+  element datastore {
+    notation 'Data Store (read / write)'
+    style {
+      shape  storage
+      color  slate
+    }
+  }
+
+  element policy {
+    notation 'Policy / Rule / SLA / Compliance Constraint'
+    style {
+      shape  rectangle
+      color  red
+    }
+  }
+
+  // ── Relationship tags ────────────────────────────────────────
+  // Use these on -> relationships to convey intent.
+  //
+  //   #triggers     : a trigger starts a process or step
+  //   #approves     : a person approves before continuation
+  //   #onSuccess    : flow taken when the preceding step succeeds
+  //   #onFailure    : flow taken when the preceding step fails
+  //   #reads        : an element reads from a datastore
+  //   #writes       : an element writes to a datastore
+  //   #enforces     : a policy constrains a step or process
+  //   #delegates    : a person or step hands off to another actor
+  //   #notifies     : asynchronous notification with no return
+  //
+  tag triggers
+  tag approves
+  tag onSuccess
+  tag onFailure
+  tag reads
+  tag writes
+  tag enforces
+  tag delegates
+  tag notifies
+}
+
+
+// ─────────────────────────────────────────────────────────────
+//  Example: Onboarding Process
+//  Shows how to use the specification in a real model.
+// ─────────────────────────────────────────────────────────────
+
+model {
+
+  // ── Actors ───────────────────────────────────────────────────
+  newHire       = person 'New Hire'             { description 'The person joining the organisation.' }
+  hrManager     = person 'HR Manager'           { description 'Owns the onboarding workflow.' }
+  itAdmin       = person 'IT Administrator'     { description 'Provisions accounts and devices.' }
+
+  // ── Triggers ─────────────────────────────────────────────────
+  offerAccepted = trigger 'Offer Accepted'      { description 'Fired when the candidate countersigns the offer letter.' }
+
+  // ── Systems ──────────────────────────────────────────────────
+  hris          = system 'HRIS'                 { technology 'Workday'; description 'Human Resources Information System.' }
+  idProvider    = system 'Identity Provider'    { technology 'Okta';    description 'SSO and directory service.' }
+  emailService  = system 'Email Service'        { technology 'SendGrid'; description 'Transactional email delivery.' }
+
+  // ── Data ─────────────────────────────────────────────────────
+  employeeDB    = datastore 'Employee Database' { technology 'PostgreSQL' }
+
+  // ── Policies ─────────────────────────────────────────────────
+  gdprPolicy    = policy 'GDPR Compliance'      { description 'Personal data must be collected with explicit consent.' }
+  accessPolicy  = policy 'Least-Privilege Access' { description 'Accounts are provisioned with minimum required permissions.' }
+
+  // ── Process ──────────────────────────────────────────────────
+  onboarding = process 'Employee Onboarding' {
+    description 'End-to-end workflow from offer acceptance to first-day readiness.'
+
+    // Steps
+    collectPersonalData   = step 'Collect Personal Data'       { description 'HR gathers ID, bank details, and emergency contacts.' }
+    backgroundCheck       = step 'Run Background Check'        { description 'Third-party check against criminal and financial records.' }
+    checkCleared          = decision 'Background Check Passed?' { description 'Branch on check result.' }
+    provisionAccounts     = step 'Provision Accounts'          { description 'Create SSO, email, and tool access.' }
+    shipEquipment         = step 'Ship Equipment'              { description 'Laptop and accessories dispatched to home address.' }
+    sendWelcomeEmail      = step 'Send Welcome Email'          { description 'Automated welcome pack with first-day instructions.' }
+    flagForReview         = step 'Flag for Manual Review'      { description 'HR and legal review the flagged check result.' }
+
+    // Outcomes
+    readyForDay1  = outcome 'Ready for Day 1'  { description 'New hire is fully provisioned and informed.' }
+    onholdPending = outcome 'On Hold – Pending Review' { description 'Start date deferred until review is resolved.' }
+  }
+
+  // ── Relationships ────────────────────────────────────────────
+  offerAccepted              -> onboarding.collectPersonalData  'starts' { tags 'triggers' }
+
+  hrManager                  -> onboarding.collectPersonalData  'owns'
+  onboarding.collectPersonalData -> employeeDB                  'writes consent & personal data' { tags writes }
+  gdprPolicy                 -> onboarding.collectPersonalData  'must be enforced by' { tags enforces }
+
+  onboarding.collectPersonalData -> onboarding.backgroundCheck  'then'
+  onboarding.backgroundCheck     -> onboarding.checkCleared     'result feeds'
+
+  onboarding.checkCleared -> onboarding.provisionAccounts 'Yes →' { tags onSuccess }
+  onboarding.checkCleared -> onboarding.flagForReview     'No →'  { tags onFailure }
+
+  onboarding.provisionAccounts -> idProvider               'creates account in' { tags writes }
+  accessPolicy                 -> onboarding.provisionAccounts 'governed by'     { tags enforces }
+  itAdmin                      -> onboarding.provisionAccounts 'executes'
+
+  onboarding.provisionAccounts -> onboarding.shipEquipment  'then'
+  itAdmin                      -> onboarding.shipEquipment  'arranges'
+
+  onboarding.shipEquipment     -> onboarding.sendWelcomeEmail 'triggers'
+  onboarding.sendWelcomeEmail  -> emailService                'dispatched via'
+  onboarding.sendWelcomeEmail  -> newHire                     'received by' { tags notifies }
+
+  onboarding.sendWelcomeEmail  -> onboarding.readyForDay1   'leads to' { tags onSuccess }
+  onboarding.flagForReview     -> hrManager                 'escalated to' { tags notifies }
+  onboarding.flagForReview     -> onboarding.onholdPending  'leads to'
+
+  hris -> employeeDB 'syncs records to' { tags writes }
+}
+
+
+// ─────────────────────────────────────────────────────────────
+//  Views
+// ─────────────────────────────────────────────────────────────
+
+views {
+
+  // Full overview
+  view index {
+    title 'Employee Onboarding – Overview'
+    include *
+    autoLayout LeftRight
+  }
+
+  // Happy path only
+  view happyPath {
+    title 'Onboarding – Happy Path'
+    include offerAccepted
+    include onboarding.collectPersonalData
+    include onboarding.backgroundCheck
+    include onboarding.checkCleared
+    include onboarding.provisionAccounts
+    include onboarding.shipEquipment
+    include onboarding.sendWelcomeEmail
+    include onboarding.readyForDay1
+    include newHire
+    include hrManager, itAdmin
+    autoLayout LeftRight
+  }
+
+  // Compliance lens – policies & data only
+  view complianceLens {
+    title 'Onboarding – Compliance & Data Lens'
+    include gdprPolicy, accessPolicy
+    include employeeDB
+    include onboarding.collectPersonalData
+    include onboarding.provisionAccounts
+    include hris
+    autoLayout TopBottom
+  }
+
+}
